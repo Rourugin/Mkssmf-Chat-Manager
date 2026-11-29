@@ -27,7 +27,7 @@ async def main() -> None:
 
     sync_task = asyncio.create_task(sync_all_channels(bot=bot, channel_ids=channel_ids, admin_id=admin_id))
     sync_task.add_done_callback(lambda t: logging.error("Ошибка в sync_task:", exc_info=t.exception()) if not t.cancelled() and t.exception() else None)
-    dp.message.outer_middleware(middlewares.NewUserMiddleware())
+    dp.update.middleware(middlewares.UserMiddleware())
     dp.message.outer_middleware(middlewares.StatusMiddleware())
     dp.message.outer_middleware(middlewares.CommentMiddleware())
 

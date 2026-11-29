@@ -1,31 +1,33 @@
-import os
 import secrets
-from dotenv import load_dotenv
-from aiogram.types import Message
 from aiogram import BaseMiddleware
 from typing import Any, Callable, Dict, Awaitable
+from aiogram.types import Message, Update, ReactionTypeEmoji
 
 import app.database.requests as rq
 
 
-load_dotenv()
+class UserMiddleware(BaseMiddleware):
+    async def __call__(self, handler: Callable[[Update, Dict[str, Any]], Awaitable[Any]], event: Update, data: Dict[str, Any]) -> Any:
 
-class NewUserMiddleware(BaseMiddleware):
-    async def __call__(self, handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]], event: Message, data: Dict[str, Any]) -> Any:
+        tg_user = None
+        if event.callback_query:
+            tg_user = event.callback_query.from_user
+        elif event.message:
+            tg_user = event.message.from_user
 
-        status = 0
-        if event.from_user.id == int(os.getenv('ADMIN_ID')):
-            status = 100
-        else:
-            status = 1
-        await rq.set_user(event.from_user.id, status)
+        if not tg_user or tg_user.is_bot:
+            return await handler(event, data)
+
+        data["user"] = await rq.get_or_set_user(tg_user.id)
 
         return await handler(event, data)
 
 
 class StatusMiddleware(BaseMiddleware):
     async def __call__(self, handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]], event: Message, data: Dict[str, Any]) ->  Any:
-        user = await rq.get_user(event.from_user.id)
+        user = data.get("user")
+        if not user:
+            return await handler(event, data)
 
         if user.status == 0:
             rand_event = secrets.randbelow(4)
@@ -47,11 +49,13 @@ class CommentMiddleware(BaseMiddleware):
         if not event.reply_to_message:
             return await handler(event, data)
         
-        if await rq.is_post_exist(event.reply_to_message.forward_from_message_id) or await rq.is_post_exist(event.reply_to_message.message_id):
-            user = await rq.get_user(event.from_user.id)
+        replied_id = event.reply_to_message.forward_from_message_id or event.reply_to_message.message_id
+
+        if await rq.is_post_exist(replied_id):
+            user = data.get("user")
+            if not user:
+                return await handler(event, data)
             user.bananas += 10
-            async with rq.async_session() as session:
-                await session.merge(user)
-                await session.commit()
+            await rq.update_user(user)
 
         return await handler(event, data)

@@ -30,8 +30,10 @@ ENERGY_MAP = [item[2] for item in REEL_CONFIG]
 
 
 @casino_r.message(Command(commands=['casino']))
-async def cmd_casino(message: Message) -> Any:
-    user = await rq.get_user(message.from_user.id)
+async def cmd_casino(message: Message, user: md.User) -> Any:
+    if not user:
+        return
+
     text = f"Гой хочет прогреться\n\nВаш баланс: {user.bananas}"
     parts = message.text.split()
     if len(parts) == 1:
@@ -42,48 +44,62 @@ async def cmd_casino(message: Message) -> Any:
 
 
 @casino_r.callback_query(F.data == 'half_dep')
-async def half_dep_casino(callback: CallbackQuery) -> Any:
+async def half_dep_casino(callback: CallbackQuery, user: md.User) -> Any:
     reply = callback.message.reply_to_message
     if reply.from_user.id == callback.from_user.id:
-        user = await rq.get_user(callback.from_user.id)
-        await spin_casino(callback.message, int(user.bananas/2))
+        if not user:
+            return
+
+        await callback.message.edit_reply_markup(reply_markup=None)
+        await spin_casino(callback.message, int(user.bananas/2), user)
     elif reply.from_user.id != callback.from_user.id:
         await callback.answer("не твоя кнопка педик")
     await callback.answer()
 
 
 @casino_r.callback_query(F.data == 'max_dep')
-async def max_dep(callback: CallbackQuery) -> Any:
+async def max_dep(callback: CallbackQuery, user: md.User) -> Any:
     reply = callback.message.reply_to_message
     if reply.from_user.id == callback.from_user.id:
-        user = await rq.get_user(callback.from_user.id)
-        await spin_casino(callback.message, int(user.bananas))
+        if not user:
+            return
+
+        await callback.message.edit_reply_markup(reply_markup=None)
+        await spin_casino(callback.message, int(user.bananas), user)
     elif reply.from_user.id != callback.from_user.id:
         await callback.answer("не твоя кнопка педик")
     await callback.answer()
 
 
 @casino_r.callback_query(F.data == 'dep')
-async def default_dep(callback: CallbackQuery) -> Any:
+async def default_dep(callback: CallbackQuery, user: md.User) -> Any:
     reply = callback.message.reply_to_message
     if reply.from_user.id == callback.from_user.id:
+        if not user:
+            return
+
         bet = reply.text.split()[1]
-        await spin_casino(callback.message, int(bet))
+        if not bet.isdigit():
+            await callback.answer("введи число даун")
+            return
+
+        await callback.message.edit_reply_markup(reply_markup=None)
+        await spin_casino(callback.message, int(bet), user)
     elif reply.from_user.id != callback.from_user.id:
         await callback.answer("не твоя кнопка педик")
     await callback.answer()
 
 
 @casino_r.callback_query(F.data == 'quit_dep')
-async def quit_casino(callback: CallbackQuery) -> Any:
+async def quit_casino(callback: CallbackQuery, user: md.User) -> Any:
     reply = callback.message.reply_to_message
     if reply.from_user.id == callback.from_user.id:
         await callback.message.edit_reply_markup(reply_markup=None)
-        user = await rq.get_user(callback.from_user.id)
+        if not user:
+            return
+
         user.respect -= 5
-        async with md.async_session() as session:
-            await session.merge(user)
-            await session.commit()
+        await rq.update_user(user)
         await reply.reply("лох, слился блять")
     elif reply.from_user.id != callback.from_user.id:
         await callback.answer("не твоя кнопка педик")
@@ -144,28 +160,27 @@ def calculate_complex_payout(result: list[int], bet: int) -> tuple[int, str]:
     return 0, "ничегошеньки:3"
 
 
-async def spin_casino(message: Message, bet: int) -> Any:
+async def spin_casino(message: Message, bet: int, user: md.User) -> Any:
     if bet <= 0:
         await message.reply("ты молодец, что придумал абуз, но я тебе не дам этого сделать, плохиш (ставка должна быть > 0)")
         return
 
-    async with md.async_session() as session:
-        user = await rq.get_user(message.from_user.id)
+    if not user:
+        return
 
-        result = [get_weighted_symbol() for _ in range(3)]
-        user.bananas -= int(bet)
+    result = [get_weighted_symbol() for _ in range(3)]
+    user.bananas -= int(bet)
 
-        payout, status_text = calculate_complex_payout(result, int(bet))
-        user.bananas += payout
+    payout, status_text = calculate_complex_payout(result, int(bet))
+    user.bananas += payout
 
-        if user.bananas < 0:
-            user.status = 0
+    if user.bananas < 0:
+        user.status = 0
 
-        await session.merge(user)
-        await session.commit()
-        final_balance = user.bananas
+    await rq.update_user(user)
+    final_balance = user.bananas
 
-        await spin_animation(message, result, payout, status_text, final_balance)
+    await spin_animation(message, result, payout, status_text, final_balance)
 
 
 async def spin_animation(message: Message, result: Sequence[int], payout: int, status_text: str, final_balance: int) -> Message:
@@ -190,6 +205,7 @@ async def spin_animation(message: Message, result: Sequence[int], payout: int, s
         if new_text != last_text:
             try:
                 await message.edit_text(new_text, parse_mode="HTML")
+                new_text = last_text
             except TelegramRetryAfter as e:
                 await asyncio.sleep(e.retry_after)
             except TelegramBadRequest:

@@ -1,8 +1,13 @@
+import os
+from dotenv import load_dotenv
 from typing import Any, Optional
 from sqlalchemy import select, func, or_, and_
 
 from app.database.models import Post, User
 from app.database.models import async_session
+
+
+load_dotenv()
 
 
 async def set_post(channel_id: int, post_id: int, media_group_id: Optional[str]) -> Any:
@@ -25,28 +30,30 @@ async def set_post(channel_id: int, post_id: int, media_group_id: Optional[str])
         await session.commit()
 
 
-async def set_user(user_id: int, status: int) -> Any:
-    query = select(User).where(User.user_id == user_id)
+async def get_or_set_user(user_id: int) -> User:
+    query = select(User).where(User.user_id == user_id).limit(1)
     async with async_session() as session:
         result = await session.execute(query)
         user = result.scalar()
         if user is not None:
-            return None
-        obj_user = User(
+            return user
+        user_status = 100 if user_id == int(os.getenv('ADMIN_ID', 0)) else 1
+        user_obj = User(
             user_id=user_id,
-            status=status,
+            status=user_status,
             respect=0,
-            bananas=0
+            bananas=100
         )
-        session.add(obj_user)
+        session.add(user_obj)
         await session.commit()
+        await session.refresh(user_obj)
+        return user_obj
 
 
-async def get_user(user_id: int) -> User | None:
-    query = select(User).where(User.user_id == user_id)
+async def update_user(user: User) -> None:
     async with async_session() as session:
-        result = await session.execute(query)
-        return result.scalar()
+        await session.merge(user)
+        await session.commit()
 
 
 async def get_random_post() -> Post | None:
@@ -57,7 +64,7 @@ async def get_random_post() -> Post | None:
 
 
 async def is_post_exist(post_id: int) -> bool:
-    query = select(Post).where(Post.post_id == post_id).limit(1)
+    query = select(Post.id).where(Post.post_id == post_id).limit(1)
     async with async_session() as session:
         result = await session.execute(query)
         return result.scalar() is not None

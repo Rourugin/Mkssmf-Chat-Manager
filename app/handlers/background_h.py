@@ -4,6 +4,7 @@ from aiogram import Router, F
 from dotenv import load_dotenv
 from aiogram.types import Message, ReactionTypeEmoji
 
+import app.database.models as md
 import app.database.requests as rq
 
 
@@ -21,6 +22,20 @@ async def new_post(message: Message) -> Any:
         post_id=message.message_id,
         media_group_id=message.media_group_id
     )
+
+@background_r.message(F.text.lower().contains("-") | F.text.lower().contains("+"))
+async def respect(message: Message, user: md.User) -> Any:
+    target = message.reply_to_message.from_user
+    if not target or target.is_bot:
+        return
+
+    target_user = await rq.get_or_set_user(target.id)
+    delta = message.text.count('+') - message.text.count('-')
+    if delta == 0:
+        return
+    
+    target_user.respect += delta
+    await rq.update_user(target_user)
 
 @background_r.message(F.text.lower().contains("🤡") | F.text.lower().contains("клоун"))
 async def clown(message: Message) -> Any:

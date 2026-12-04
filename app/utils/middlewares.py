@@ -55,7 +55,21 @@ class CommentMiddleware(BaseMiddleware):
             user = data.get("user")
             if not user:
                 return await handler(event, data)
-            user.bananas += 10
+            match user.status:
+                case 0:
+                    user.bananas += 15
+                case 1:
+                    user.bananas += 30
+                case 2:
+                    user.bananas += 60
+                case 3:
+                    user.bananas += 90
+                case 4:
+                    user.bananas += 120
+                case 5:
+                    user.bananas += 150
+                case _:
+                    user.bananas += 200
             await rq.update_user(user)
 
         return await handler(event, data)

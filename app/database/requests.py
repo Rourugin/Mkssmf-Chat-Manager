@@ -41,7 +41,7 @@ async def get_or_set_user(user_id: int) -> User:
         user_obj = User(
             user_id=user_id,
             status=user_status,
-            respect=0,
+            respect=50,
             bananas=100
         )
         session.add(user_obj)
@@ -51,6 +51,19 @@ async def get_or_set_user(user_id: int) -> User:
 
 
 async def update_user(user: User) -> None:
+    if user.status != 100:
+        if user.respect < 0 or user.bananas < -10:
+            user.status = 0
+        elif user.respect < 101:
+            user.status = 1
+        elif user.respect < 201:
+            user.status = 2
+        elif user.respect < 501:
+            user.status = 3
+        elif user.status < 1001:
+            user.status = 4
+        elif user.status > 1000:
+            user.status = 5
     async with async_session() as session:
         await session.merge(user)
         await session.commit()

@@ -3,8 +3,8 @@ from dotenv import load_dotenv
 from typing import Any, Optional
 from sqlalchemy import select, func, or_, and_
 
-from app.database.models import Post, User
 from app.database.models import async_session
+from app.database.models import Post, User, ChessGame
 
 
 load_dotenv()
@@ -62,7 +62,7 @@ async def update_user(user: User) -> None:
             user.status = 3
         elif user.status < 1001:
             user.status = 4
-        elif user.status > 1000:
+        elif user.status >= 1001:
             user.status = 5
     async with async_session() as session:
         await session.merge(user)
@@ -88,3 +88,42 @@ async def has_channel_posts(channel_id: int) -> bool:
     async with async_session() as session:
         result = await session.execute(query)
         return result.scalar() is not None
+
+
+async def get_active_chess_game(user_id: int) -> ChessGame | None:
+    query = select(ChessGame).where(and_(ChessGame.creator_id == user_id, ChessGame.is_active == True)).limit(1)
+    async with async_session() as session:
+        result = await session.execute(query)
+        return result.scalar()
+
+
+async def create_chess_game(game_id: str, chat_id: int, creator_id: int, game_url: str) -> ChessGame:
+    async with async_session() as session:
+        obj_game = ChessGame(
+            game_id=game_id,
+            chat_id=chat_id,
+            creator_id=creator_id,
+            game_url=game_url,
+            is_active=True
+        )
+        session.add(obj_game)
+        await session.commit()
+        await session.refresh(obj_game)
+        return obj_game
+
+
+async def get_all_active_chess_games() -> list[ChessGame]:
+    query = select(ChessGame).where(ChessGame.is_active == True)
+    async with async_session() as session:
+        result = await session.execute(query)
+        return list(result.scalars().all())
+
+
+async def finish_chess_game(game_id: str) -> None:
+    query = select(ChessGame).where(ChessGame.game_id == game_id)
+    async with async_session() as session:
+        result = await session.execute(query)
+        game = result.scalar()
+        if game:
+            game.is_active = False
+            await session.commit()

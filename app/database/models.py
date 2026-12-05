@@ -40,6 +40,17 @@ class Post(Base):
     )
 
 
+class ChessGame(Base):
+    __tablename__ = 'chess_games'
+
+    id: Mapped[intpk]
+    game_id: Mapped[strun]
+    chat_id: Mapped[int] = mapped_column(BigInteger)
+    creator_id: Mapped[int] = mapped_column(BigInteger)
+    game_url: Mapped[str]
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+
 async def async_main() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

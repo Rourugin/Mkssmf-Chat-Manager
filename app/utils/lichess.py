@@ -48,9 +48,8 @@ async def create_open_game() -> tuple[str, str] | None:
         logging.error(f"Ошибка при создании открытой партии на Lichess: {e}")
         return None
 
-    challenge = data.get("challenge", {})
-    game_id = challenge.get("id")
-    game_url = challenge.get("url")
+    game_id = data.get("id") or data.get("challenge", {}).get("id")
+    game_url = data.get("url") or data.get("challenge", {}).get("url")
     if not game_id or not game_url:
         return None
     

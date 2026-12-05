@@ -1,8 +1,6 @@
-import os
 import logging
 from typing import Any
 from aiogram import Router, F
-from dotenv import load_dotenv
 from aiogram.types import Message
 from aiogram.filters import Command
 from aiogram.exceptions import TelegramBadRequest

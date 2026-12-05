@@ -1,4 +1,5 @@
 import os
+import logging
 import asyncio
 import aiohttp
 from typing import Any
@@ -35,14 +36,18 @@ async def create_open_game() -> tuple[str, str] | None:
         "color": "random",
     }
 
-    async with aiohttp.ClientSession() as session:
-        async with session.post(url, data=payload, headers=await _auth_headers()) as resp:
-            if resp.status not in (200, 201):
-                error_text = await resp.text()
-                print(error_text)
-                return  None
-            data = await resp.json()
-    
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(url, data=payload, headers=await _auth_headers()) as resp:
+                if resp.status not in (200, 201):
+                    error_text = await resp.text()
+                    logging.error(f"Lichess error {resp.status}: {error_text}")
+                    return  None
+                data = await resp.json()
+    except Exception as e:
+        logging.error(f"Ошибка при создании открытой партии на Lichess: {e}")
+        return None
+
     challenge = data.get("challenge", {})
     game_id = challenge.get("id")
     game_url = challenge.get("url")

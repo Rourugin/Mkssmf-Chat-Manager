@@ -23,6 +23,10 @@ async def set_commands(bot: Bot) -> None:
         BotCommand(
             command="chess_cancel",
             description="отменить текущую партию"
+        ),
+        BotCommand(
+            command="info",
+            description="инфа о челике"
         )
     ]
 

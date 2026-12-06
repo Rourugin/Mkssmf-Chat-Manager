@@ -106,3 +106,30 @@ async def cmd_chess_cancel(message: Message) -> Any:
         return
 
     await message.reply("партия уничтожена.")
+
+
+@commands_r.message(Command(commands=['info']))
+async def cmd_info(message: Message) -> Any:
+    if message.reply_to_message and not message.reply_to_message.from_user.is_bot:
+        user = await rq.get_or_set_user(message.reply_to_message.from_user.id)
+    else:
+        user = await rq.get_or_set_user(message.from_user.id)
+
+    status = ""
+    match user,status:
+        case 0:
+            status = "клоун"
+        case 1:
+            status = "average макс меф subscriber"
+        case 2:
+            status = "пешка"
+        case 3:
+            status = "котёнок:3"
+        case 4:
+            status = "председатель комиссии по чайный тарив США"
+        case 5:
+            status = "ОГРОМНЫЙ ЧЕЛ"
+        case _:
+            status = "сам макс меф"
+    text = f"{message.from_user.first_name}\n\nid: {user.id}\nстатус: {status}\nреспект: {user.respect}\nбананчики: {user.bananas}"
+    await message.reply(text=text)

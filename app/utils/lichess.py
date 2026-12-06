@@ -89,8 +89,8 @@ async def give_resp(winner_id: int, loser_id: int) -> None:
     winner = await rq.get_or_set_user(winner_id)
     loser = await rq.get_or_set_user(loser_id)
 
-    winner.respect += 30
-    loser.respect -= 15
+    winner.respect += 50
+    loser.respect -= 25
 
     await rq.update_user(winner)
     await rq.update_user(loser)

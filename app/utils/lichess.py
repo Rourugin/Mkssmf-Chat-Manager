@@ -126,7 +126,7 @@ async def watch_chess_games(bot: Bot, interval: int = 15) -> None:
         try:
             active_games = await rq.get_all_active_chess_games()
             if active_games:
-                finished = await rq.get_finished_games(active_games)
+                finished = await poll_finished_games(active_games)
                 for game, text in finished:
                     try:
                         await bot.send_message(chat_id=game.chat_id, text=text, parse_mode="HTML", disable_web_page_preview=True)

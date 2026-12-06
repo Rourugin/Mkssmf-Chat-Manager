@@ -58,7 +58,7 @@ async def cmd_chess_cancel(message: Message) -> Any:
         return
     
     data = await lc.fetch_game_status(existing_game.game_id)
-    await rq.finish_chess_game(data)
+    await rq.finish_chess_game(existing_game.game_id)
 
     if data and data.get("status") not in ("created", "started"):
         text = await lc.format_game_finish_message(data, existing_game.game_url)

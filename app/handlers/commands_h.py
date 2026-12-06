@@ -8,7 +8,7 @@ from aiogram.exceptions import TelegramBadRequest
 
 import app.database.requests as rq
 import app.keyboards.chess_k as kb
-from app.utils.lichess import lc
+import app.utils.lichess as lc
 
 
 commands_r = Router()

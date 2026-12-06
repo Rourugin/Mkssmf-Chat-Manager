@@ -110,12 +110,16 @@ async def cmd_chess_cancel(message: Message) -> Any:
 
 @commands_r.message(Command(commands=['info']))
 async def cmd_info(message: Message) -> Any:
-    if message.reply_to_message and not message.reply_to_message.from_user.is_bot:
-        user = await rq.get_or_set_user(message.reply_to_message.from_user.id)
-        name = message.from_user.first_name
+    if message.reply_to_message and message.reply_to_message.from_user and not message.reply_to_message.from_user.is_bot:
+        target_user = message.reply_to_message.from_user
     else:
-        user = await rq.get_or_set_user(message.from_user.id)
-        name = message.reply_to_message.from_user.first_name
+        target_user = message.from_user
+
+    if not target_user:
+        return
+
+    user = await rq.get_or_set_user(target_user.id)
+    name = target_user.first_name
 
     status = ""
     match user.status:

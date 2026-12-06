@@ -8,7 +8,7 @@ from aiogram.exceptions import TelegramBadRequest
 
 import app.database.requests as rq
 import app.keyboards.chess_k as kb
-from app.utils.lichess import create_open_game
+from app.utils.lichess import lc
 
 
 commands_r = Router()
@@ -39,7 +39,7 @@ async def cmd_chess(message: Message) -> Any:
         await message.reply("партию доиграй педик", reply_markup=await kb.get_return_game_rb(existing_game.game_url))
         return
     
-    game_data = await create_open_game()
+    game_data = await lc.create_open_game()
     if not game_data:
         await message.reply("не удалось создать партию на Lichess. можешь за щеку взять хз.")
         return
@@ -57,5 +57,12 @@ async def cmd_chess_cancel(message: Message) -> Any:
         await message.reply("у тебя нет активной партии.")
         return
     
-    await rq.finish_chess_game(existing_game.game_id)
+    data = await lc.fetch_game_status(existing_game.game_id)
+    await rq.finish_chess_game(data)
+
+    if data and data.get("status") not in ("created", "started"):
+        text = await lc.format_game_finish_message(data, existing_game.game_url)
+        await message.reply(text, parse_mode="HTML", disable_web_page_preview=True)
+        return
+
     await message.reply("партия уничтожена.")

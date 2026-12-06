@@ -3,7 +3,10 @@ import logging
 import asyncio
 import aiohttp
 from typing import Any
+from aiogram import Bot
 from dotenv import load_dotenv
+
+import app.database.requests as rq
 
 
 load_dotenv()
@@ -116,3 +119,23 @@ async def poll_finished_games(games: list[Any]) -> list[tuple[Any, str]]:
         await asyncio.sleep(0.5)
 
     return finished
+
+
+async def watch_chess_games(bot: Bot, interval: int = 15) -> None:
+    while True:
+        try:
+            active_games = await rq.get_all_active_chess_games()
+            if active_games:
+                finished = await rq.get_finished_games(active_games)
+                for game, text in finished:
+                    try:
+                        await bot.send_message(chat_id=game.chat_id, text=text, parse_mode="HTML", disable_web_page_preview=True)
+                    except Exception as e:
+                        logging.error(f"Не удалось отправить результат партии {game.game_id}: {e}")
+                    await rq.finish_chess_game(game.game_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logging.error(f"Ошибка в watch_chess_games: {e}")
+        
+        await asyncio.sleep(interval)

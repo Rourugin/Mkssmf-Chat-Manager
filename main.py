@@ -9,8 +9,9 @@ from aiogram.client.session.aiohttp import AiohttpSession
 import app.utils.middlewares as middlewares
 from app.database.models import async_main
 from app.handlers.__init__ import setup_routers
-from app.commands.commands_menu import set_commands
 from app.utils.sync_posts import sync_all_channels
+from app.commands.commands_menu import set_commands
+from app.utils.lichess import watch_chess_games
 
 
 async def main() -> None:
@@ -28,6 +29,8 @@ async def main() -> None:
 
     sync_task = asyncio.create_task(sync_all_channels(bot=bot, channel_ids=channel_ids, admin_id=admin_id))
     sync_task.add_done_callback(lambda t: logging.error("Ошибка в sync_task:", exc_info=t.exception()) if not t.cancelled() and t.exception() else None)
+    chess_task = asyncio.create_task(watch_chess_games(bot=bot, interval=15))
+    chess_task.add_done_callback(lambda t: logging.error("Ошибка в chess_task:", exc_info=t.exception()) if not t.cancelled() and t.exception() else None)
     dp.update.middleware(middlewares.UserMiddleware())
     dp.message.outer_middleware(middlewares.StatusMiddleware())
     dp.message.outer_middleware(middlewares.CommentMiddleware())
@@ -42,6 +45,11 @@ async def main() -> None:
         sync_task.cancel()
         try:
             await sync_task
+        except asyncio.CancelledError:
+            pass
+        chess_task.cancel()
+        try:
+            await chess_task
         except asyncio.CancelledError:
             pass
         await bot.session.close()

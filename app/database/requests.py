@@ -1,6 +1,8 @@
 import os
+import asyncio
 from dotenv import load_dotenv
 from typing import Any, Optional
+from collections import defaultdict
 from sqlalchemy import select, func, or_, and_
 
 from app.database.models import async_session
@@ -8,6 +10,7 @@ from app.database.models import Post, User, ChessGame
 
 
 load_dotenv()
+_join_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
 async def set_post(channel_id: int, post_id: int, media_group_id: Optional[str]) -> Any:
@@ -91,7 +94,7 @@ async def has_channel_posts(channel_id: int) -> bool:
 
 
 async def get_active_chess_game(user_id: int) -> ChessGame | None:
-    query = select(ChessGame).where(and_(ChessGame.creator_id == user_id, ChessGame.is_active == True)).limit(1)
+    query = select(ChessGame).where(and_(or_(ChessGame.creator_id == user_id, ChessGame.white_tg_id == user_id, ChessGame.black_tg_id == user_id), ChessGame.is_active == True)).limit(1)
     async with async_session() as session:
         result = await session.execute(query)
         return result.scalar()
@@ -112,11 +115,50 @@ async def create_chess_game(game_id: str, chat_id: int, creator_id: int, game_ur
         return obj_game
 
 
+async def get_chess_game(game_id: str) -> ChessGame | None:
+    query = select(ChessGame).where(ChessGame.game_id == game_id).limit(1)
+    async with async_session() as session:
+        result = await session.execute(query)
+        return result.scalar()
+
+
 async def get_all_active_chess_games() -> list[ChessGame]:
     query = select(ChessGame).where(ChessGame.is_active == True)
     async with async_session() as session:
         result = await session.execute(query)
         return list(result.scalars().all())
+
+
+async def join_chess_game(game_id: str, user_id: int) -> tuple[str, str | None, bool]:
+    async with _join_locks[game_id]:
+        async with async_session() as session:
+            query = select(ChessGame).where(and_(ChessGame.game_id == game_id, ChessGame.is_active == True)).limit(1)
+            result = await session.execute(query)
+            game = result.scalar()
+            if not game:
+                return "not_found", None, False
+
+            if game.white_tg_id == user_id:
+                is_full = game.white_tg_id is not None and game.black_tg_id is not None
+                return "already_in", "white", is_full
+
+            if game.black_tg_id == user_id:
+                is_full = game.white_tg_id is not None and game.black_tg_id is not None
+                return "already_in", "black", is_full
+
+            if game.white_tg_id is None:
+                game.white_tg_id = user_id
+                await session.commit()
+                is_full = game.black_tg_id is not None
+                return "joined", "white", is_full
+
+            if game.black_tg_id is None:
+                game.black_tg_id = user_id
+                await session.commit()
+                is_full = game.white_tg_id is not None
+                return "joined", "black", is_full
+
+        return "full", None, True
 
 
 async def finish_chess_game(game_id: str) -> None:

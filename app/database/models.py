@@ -48,6 +48,8 @@ class ChessGame(Base):
     chat_id: Mapped[int] = mapped_column(BigInteger)
     creator_id: Mapped[int] = mapped_column(BigInteger)
     game_url: Mapped[str]
+    white_tg_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    black_tg_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     is_active: Mapped[bool] = mapped_column(default=True)
 
 

@@ -73,6 +73,29 @@ async def fetch_game_status(game_id: str) -> dict[str, Any] | None:
             return await resp.json()
 
 
+def build_color_url(game_url: str, color: str) -> str:
+    sep = "&" if "?" in game_url else "?"
+    return f"{game_url}{sep}color={color}"
+
+
+def _format_player_mention(tg_id: int | None, fallback_name: str) -> str:
+    if tg_id is None:
+        return fallback_name
+    safe_name = fallback_name.replace("<", "&lt;").replace(">", "&gt;")
+    return f"<a href='tg://user?id={tg_id}'>{safe_name}</a>"
+
+
+async def give_resp(winner_id: int, loser_id: int) -> None:
+    winner = await rq.get_or_set_user(winner_id)
+    loser = await rq.get_or_set_user(loser_id)
+
+    winner.respect += 30
+    loser.respect -= 15
+
+    await rq.update_user(winner)
+    await rq.update_user(loser)
+
+
 async def format_game_finish_message(data: dict[str, Any], game_url: str) -> str:
     status = data.get("status", "")
     reason = STATUS_REASON.get(status, status or "неизвестно")
@@ -83,18 +106,29 @@ async def format_game_finish_message(data: dict[str, Any], game_url: str) -> str
             f"отменена (<i>{reason}</i>)."
         )
 
+    chess_game = await rq.get_chess_game(data.get("id", ""))
     players = data.get("players", {})
     white_name = players.get("white", {}).get("user", {}).get("name", "Anonimous (white)")
     black_name = players.get("black", {}).get("user", {}).get("name", "Anonimous (black)")
+
+    white_tg_id = chess_game.white_tg_id if chess_game else None
+    black_tg_id = chess_game.black_tg_id if chess_game else None
+
+    white_mention = _format_player_mention(white_tg_id, white_name)
+    black_mention = _format_player_mention(black_tg_id, black_name)
     winner = data.get("winner")
 
     if winner == "white":
-        result_text = f"Победили <b>белые</b> ({white_name}) против {black_name}!"
+        result_text = f"Победили <b>белые</b> ({white_mention}) против {black_mention}!"
+        if white_tg_id is not None and black_tg_id is not None:
+            await give_resp(chess_game.white_tg_id, chess_game.black_tg_id)
     elif winner == "black":
-        result_text = f"Победили <b>чёрные</b> ({black_name}) против {white_name}!"
+        result_text = f"Победили <b>чёрные</b> ({black_mention}) против {white_mention}!"
+        if white_tg_id is not None and black_tg_id is not None:
+            await give_resp(chess_game.black_tg_id, chess_game.white_tg_id)
     else:
-        result_text = f"Партия между {white_name} и {black_name} завершилась вничью!"
-    
+        result_text = f"Партия между {white_mention} и {black_mention} завершилась вничью!"
+
     return (
         f"<b>Шахматная партия завершена!</b>\n\n"
         f"{result_text}\n"

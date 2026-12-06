@@ -1,14 +1,15 @@
 import logging
 from typing import Any
 from aiogram import Router, F
-from aiogram.types import Message
 from aiogram.filters import Command
+from aiogram.types import Message, CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
 
 
+import app.utils.lichess as lc
 import app.database.requests as rq
 import app.keyboards.chess_k as kb
-import app.utils.lichess as lc
+import app.utils.channel_info as ci
 
 
 commands_r = Router()
@@ -22,21 +23,33 @@ async def cmd_random_post(message: Message) -> Any:
         return None
 
     try:
-        await message.bot.copy_message(
+        copied = await message.bot.copy_message(
             chat_id=message.chat.id,
             from_chat_id=post.channel_id,
-            message_id=post.post_id
+            message_id=post.post_id,
         )
     except TelegramBadRequest as e:
         logging.error(f"Не удалось отправить пост #{post.post_id}: {e}")
         await message.answer("Этот пост был удалён или недоступен, попробуйте ещё раз.")
+        return
+
+    try:
+        source_text = await ci.get_channel_source_line(bot=message.bot, channel_id=post.channel_id, post_id=post.post_id)
+        await message.bot.send_message(chat_id=message.chat.id, text=source_text, reply_to_message_id=copied.message_id, parse_mode="HTML", disable_notification=True, disable_web_page_preview=True)
+    except Exception as e:
+        logging.warning(f"Не удалось добавить источник для поста #{post.post_id}: {e}")
 
 
 @commands_r.message(Command(commands=['chess']))
 async def cmd_chess(message: Message) -> Any:
     existing_game = await rq.get_active_chess_game(message.from_user.id)
     if existing_game:
-        await message.reply("партию доиграй педик", reply_markup=await kb.get_return_game_rb(existing_game.game_url))
+        url = existing_game.game_url
+        if existing_game.white_tg_id == message.from_user.id:
+            url = lc.build_color_url(url, "white")
+        elif existing_game.black_tg_id == message.from_user.id:
+            url = lc.build_color_url(url, "black")
+        await message.reply("партию доиграй педик", reply_markup=await kb.get_return_game_rb(url))
         return
     
     game_data = await lc.create_open_game()
@@ -47,7 +60,34 @@ async def cmd_chess(message: Message) -> Any:
     game_id, game_url = game_data
     await rq.create_chess_game(game_id=game_id, chat_id=message.chat.id, creator_id=message.from_user.id, game_url=game_url)
 
-    await message.reply("ну принимай, если не ссыкло", reply_markup=await kb.get_accept_game_kb(game_url))
+    await message.reply("ну принимай, если не ссыкло", reply_markup=await kb.get_accept_game_kb(game_id))
+
+
+@commands_r.callback_query(F.data.startswith("chess_join:"))
+async def cb_chess_join(callback: CallbackQuery) -> Any:
+    game_id = callback.data.split(":", 1)[1]
+    game = await rq.get_chess_game(game_id)
+    if not game or not game.is_active:
+        await callback.answer("партия не активна", show_alert=True)
+        return
+    
+    status, color, is_full = await rq.join_chess_game(game_id, callback.from_user.id)
+    if status == "not_found":
+        await callback.answer("партия была уничтожена", show_alert=True)
+        return
+    if status == "full":
+        await callback.answer("оба стула заняты", show_alert=True)
+        return
+    
+    player_url = lc.build_color_url(game.game_url, color)
+    color_ru = "белые" if color == "white" else "чёрные"
+    await callback.answer(text=f"Твой цвет: {color_ru}", url=player_url)
+
+    if is_full and callback.message:
+        try:
+            await callback.message.edit_reply_markup(reply_markup=None)
+        except TelegramBadRequest:
+            pass
 
 
 @commands_r.message(Command(commands=['chess_cancel']))

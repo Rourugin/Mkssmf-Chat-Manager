@@ -9,9 +9,9 @@ async def get_return_game_rb(url: str, text: str = "Вернуться в тек
     )
 
 
-async def get_accept_game_kb(game_url: str) -> InlineKeyboardMarkup:
+async def get_accept_game_kb(game_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Принять вызов (Unlimited)", url=game_url)]
+            [InlineKeyboardButton(text="Принять вызов (Unlimited)", callback_data=f"chess_join:{game_id}")]
         ]
     )

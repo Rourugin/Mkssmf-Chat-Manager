@@ -49,7 +49,7 @@ async def cmd_chess(message: Message) -> Any:
             url = lc.build_color_url(url, "white")
         elif existing_game.black_tg_id == message.from_user.id:
             url = lc.build_color_url(url, "black")
-        await message.reply("партию доиграй педик", reply_markup=await kb.get_return_game_rb(url))
+        await message.reply("партию доиграй педик", reply_markup=await kb.get_return_game_kb(url))
         return
     
     game_data = await lc.create_open_game()
@@ -65,27 +65,48 @@ async def cmd_chess(message: Message) -> Any:
 
 @commands_r.callback_query(F.data.startswith("chess_join:"))
 async def cb_chess_join(callback: CallbackQuery) -> Any:
-    game_id = callback.data.split(":", 1)[1]
-    game = await rq.get_chess_game(game_id)
-    if not game or not game.is_active:
-        await callback.answer("партия не активна", show_alert=True)
+    if not callback.from_user:
         return
-    
-    status, color, is_full = await rq.join_chess_game(game_id, callback.from_user.id)
-    if status == "not_found":
-        await callback.answer("партия была уничтожена", show_alert=True)
-        return
-    if status == "full":
-        await callback.answer("оба стула заняты", show_alert=True)
-        return
-    
-    player_url = lc.build_color_url(game.game_url, color)
-    color_ru = "белые" if color == "white" else "чёрные"
-    await callback.answer(text=f"Твой цвет: {color_ru}", url=player_url)
 
-    if is_full and callback.message:
+    try:
+        game_id = callback.data.split(":", 1)[1]
+        game = await rq.get_chess_game(game_id)
+        if not game or not game.is_active:
+            await callback.answer("партия не активна", show_alert=True)
+            return
+        
+        status, color, is_full = await rq.join_chess_game(game_id, callback.from_user.id)
+        if status == "not_found":
+            await callback.answer("партия была уничтожена", show_alert=True)
+            return
+        if status == "full":
+            await callback.answer("оба стула заняты", show_alert=True)
+            return
+        
+        player_url = lc.build_color_url(game.game_url, color)
+        color_ru = "белые" if color == "white" else "чёрные"
+        await callback.answer(text=f"Твой цвет: {color_ru}", url=player_url)
+
+        if callback.message:
+            mention = f"<a href='tg://user?id={callback.from_user.id}'>{callback.from_user.first_name}</a>"
+            if status == "already_in":
+                text = f"{mention}, ты уже в этой партии (цвет: <b>{color_ru}</b>)."
+            else:
+                text = f"{mention} занял цвет: <b>{color_ru}</b>."
+
+            await callback.message.reply(text=text, parse_mode="HTML", reply_markup=kb.get_return_game_kb(player_url, f"Войти за {color_ru}"),)
+
+        if is_full:
+            try:
+                await callback.message.edit_reply_markup(reply_markup=None)
+            except TelegramBadRequest:
+                pass
+    except Exception as e:
+        logging.error(f"Ошибка в cb_chess_join: {e}")
         try:
-            await callback.message.edit_reply_markup(reply_markup=None)
+            await callback.answer(
+                "произошла ошибка при входе в партию", show_alert=True
+            )
         except TelegramBadRequest:
             pass
 

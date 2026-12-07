@@ -1,7 +1,7 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 
-async def get_return_game_rb(url: str, text: str = "Вернуться в текущую партию") -> InlineKeyboardMarkup:
+async def get_return_game_kb(url: str, text: str = "Вернуться в текущую партию") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text=text, url=url)]

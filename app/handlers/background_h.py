@@ -23,20 +23,34 @@ async def new_post(message: Message) -> Any:
         media_group_id=message.media_group_id
     )
 
+
 @background_r.message(F.text.lower().contains("-") | F.text.lower().contains("+"))
-async def respect(message: Message, user: md.User) -> Any:
+async def respect(message: Message) -> Any:
     target = message.reply_to_message.from_user
     if not target or target.is_bot:
         return
 
-    target_user = await rq.get_or_set_user(target.id)
+    user = await rq.get_or_set_user(target.id)
     delta = message.text.count('+') - message.text.count('-')
     if delta == 0:
         return
     
-    target_user.respect += delta
-    await rq.update_user(target_user)
+    user.respect += delta
+    await rq.update_user(user)
+
 
 @background_r.message(F.text.lower().contains("🤡") | F.text.lower().contains("клоун"))
 async def clown(message: Message) -> Any:
     await message.react([ReactionTypeEmoji(emoji="🤡")], is_big=True)
+
+
+@background_r.message(F.text.lower().contains('хонк-хонк'))
+async def honk(message: Message) -> Any:
+    target = message.reply_to_message.from_user
+    if not target or target.us_bot:
+        return
+    
+    user = await rq.get_or_set_user(target.id)
+    user.repect += 15
+    await rq.update_user(user)
+    await message.reply("какой ты у нас послушный маленький клоунишка")

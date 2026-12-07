@@ -87,10 +87,10 @@ async def cb_chess_join(callback: CallbackQuery) -> Any:
         if not fresh_game:
             await callback.answer("партия не найдена", show_alert=True)
             return
-        
+
         player_url = lc.build_color_url(fresh_game.game_url, color)
         color_ru = "белые" if color == "white" else "чёрные"
-        await callback.answer(text=f"Твой цвет: {color_ru}", url=player_url)
+        await callback.answer(text=f"Твой цвет: {color_ru}")
 
         if callback.message:
             mention = f"<a href='tg://user?id={callback.from_user.id}'>{callback.from_user.first_name}</a>"

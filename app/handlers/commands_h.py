@@ -82,8 +82,13 @@ async def cb_chess_join(callback: CallbackQuery) -> Any:
         if status == "full":
             await callback.answer("оба стула заняты", show_alert=True)
             return
+
+        fresh_game = await rq.get_chess_game(game_id)
+        if not fresh_game:
+            await callback.answer("партия не найдена", show_alert=True)
+            return
         
-        player_url = lc.build_color_url(game.game_url, color)
+        player_url = lc.build_color_url(fresh_game.game_url, color)
         color_ru = "белые" if color == "white" else "чёрные"
         await callback.answer(text=f"Твой цвет: {color_ru}", url=player_url)
 
@@ -94,7 +99,7 @@ async def cb_chess_join(callback: CallbackQuery) -> Any:
             else:
                 text = f"{mention} занял цвет: <b>{color_ru}</b>."
 
-            await callback.message.reply(text=text, parse_mode="HTML", reply_markup=kb.get_return_game_kb(player_url, f"Войти за {color_ru}"),)
+            await callback.message.reply(text=text, parse_mode="HTML", reply_markup=await kb.get_return_game_kb(player_url, f"Войти за {color_ru}"),)
 
         if is_full:
             try:

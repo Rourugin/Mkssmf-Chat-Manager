@@ -51,6 +51,6 @@ async def honk(message: Message) -> Any:
         return
     
     user = await rq.get_or_set_user(target.id)
-    user.repect += 15
+    user.respect += 15
     await rq.update_user(user)
     await message.reply("какой ты у нас послушный маленький клоунишка")

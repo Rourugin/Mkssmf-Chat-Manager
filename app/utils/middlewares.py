@@ -43,13 +43,13 @@ class StatusMiddleware(BaseMiddleware):
                 case 4:
                     await event.reply("ебать ты клоун кнш")
                 case 5:
-                    await event.reply_animation("CgACAgIAAxkBAAFY7iRrFwrsI9MvS98G_yyAo2GLoxM6XAACW4wAAjrp4ErwmfDMU3LQ3D0E")
+                    await event.reply_animation("CgACAgIAAxkBAAIkb2sYYBxuq6I8rU-5op1MfC6dmdu8AAJbjAACOungSm4Mgp8JsQTTPQQ")
                 case 6:
-                    await event.reply_animation("CgACAgQAAxkBAAFY7ixrFwuH99f7tVeeAdRNErlc8ExVbQACRQgAAjL-nVFrbAmSVLXnsj0E")
+                    await event.reply_animation("CgACAgIAAxkBAAIkcmsYYZ0rM8Pn2TTzQOKh7ZYh2oQYAAJdmgACj5EpSRR9-WZAdJJVPQQ")
                 case 7:
-                    await event.reply_animation("CgACAgIAAxkBAAFY7i5rFwuRsOgEo1LYhwABIhmPs9ngKGsAAg07AAJOzShIeDRmhF3HtK49BA")
+                    await event.reply_animation("CgACAgIAAxkBAAIkdGsYYauESemQnK4uBNXHxt5DhUpJAAINOwACTs0oSD3pHDawjR77PQQ")
                 case 8:
-                    await event.reply_animation("CgACAgIAAxkBAAFY7jBrFwuTN6UkR_wvWhjgreMwJvLGqwACXZoAAo-RKUmR0Buyu5MsMj0E")
+                    await event.reply_animation("CgACAgQAAxkBAAIkdmsYYbXRYRsGIhGFdCUIu9XKhLr1AAJFCAACMv6dUQpAIwuGw_CePQQ")
                 case 9:
                     await event.reply("ну, давай, сделай *хонк-хонк*")
 

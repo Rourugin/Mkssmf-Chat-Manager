@@ -44,10 +44,10 @@ async def clown(message: Message) -> Any:
     await message.react([ReactionTypeEmoji(emoji="🤡")], is_big=True)
 
 
-@background_r.message(F.text.lower().contains('хонк-хонк'))
+@background_r.message(F.text.lower().contains('хонк'))
 async def honk(message: Message) -> Any:
     target = message.from_user
-    if not target or target.us_bot:
+    if not target or target.is_bot:
         return
     
     user = await rq.get_or_set_user(target.id)

@@ -46,7 +46,7 @@ async def clown(message: Message) -> Any:
 
 @background_r.message(F.text.lower().contains('хонк-хонк'))
 async def honk(message: Message) -> Any:
-    target = message.reply_to_message.from_user
+    target = message.from_user
     if not target or target.us_bot:
         return
     

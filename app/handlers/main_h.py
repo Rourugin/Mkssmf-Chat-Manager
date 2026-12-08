@@ -19,7 +19,7 @@ async def cmd_start(message: Message) -> Any:
     await message.reply("Ебать ты клоун, конечно, но молодец, что воспользовался командой")
 
 
-@main_r(F.chat.type == "private", F.from_user.id == ADMIN_ID)
+@main_r.message(F.chat.type == "private", F.from_user.id == ADMIN_ID)
 async def get_file_id(message: Message) -> Any:
     if message.animation:
         await message.answer(f"Animation file_id:\n<code>{message.animation.file_id}</code>", parse_mode="HTML")

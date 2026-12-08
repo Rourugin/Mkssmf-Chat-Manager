@@ -8,13 +8,12 @@ from aiogram.filters import CommandStart
 
 #Создаём роутер и заставляем обрабатывать его сообщения в групповых чатах
 main_r = Router()
-main_r.message.filter(F.chat.type == 'supergroup')
 
 load_dotenv()
 ADMIN_ID = int(os.getenv("ADMIN_ID", ""))
 
 
-@main_r.message(CommandStart())
+@main_r.message(CommandStart(), F.chat.type == "supergroup")
 async def cmd_start(message: Message) -> Any:
     await message.reply("Ебать ты клоун, конечно, но молодец, что воспользовался командой")
 
@@ -26,4 +25,4 @@ async def get_file_id(message: Message) -> Any:
     elif message.sticker:
         await message.answer(f"Sticker file_id:\n<code>{message.sticker.file_id}</code>", parse_mode="HTML")
     else:
-        await message.answerr("nah")
+        await message.answer("nah") 

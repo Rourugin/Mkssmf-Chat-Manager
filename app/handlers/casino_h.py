@@ -174,9 +174,6 @@ async def spin_casino(message: Message, bet: int, user: md.User) -> Any:
     payout, status_text = calculate_complex_payout(result, int(bet))
     user.bananas += payout
 
-    if user.bananas < 0:
-        user.status = 0
-
     await rq.update_user(user)
     final_balance = user.bananas
 

@@ -169,3 +169,21 @@ async def finish_chess_game(game_id: str) -> None:
         if game:
             game.is_active = False
             await session.commit()
+
+
+def _clamp(value: int, min_value: int, max_value: int) -> int:
+    return max(min_value, min(max_value, value))
+
+
+async def change_rep(user_id: int, value: int) -> None:
+    user = await get_or_set_user(user_id)
+    delta = _clamp(value, -100, 100)
+    user.respect += delta
+    await update_user(user)
+
+
+async def change_bananas(user_id: int, value: int) -> None:
+    user = await get_or_set_user(user_id)
+    delta = _clamp(value, -10000, 10000)
+    user.bananas += delta
+    await update_user(user_id)

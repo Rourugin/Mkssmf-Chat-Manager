@@ -30,13 +30,11 @@ async def respect(message: Message) -> Any:
     if not target or target.is_bot:
         return
 
-    user = await rq.get_or_set_user(target.id)
     delta = message.text.count('+') - message.text.count('-')
     if delta == 0:
         return
     
-    user.respect += delta
-    await rq.update_user(user)
+    await rq.change_rep(target.id, delta)
 
 
 @background_r.message(F.text.lower().contains("🤡") | F.text.lower().contains("клоун"))
@@ -50,7 +48,5 @@ async def honk(message: Message) -> Any:
     if not target or target.is_bot:
         return
     
-    user = await rq.get_or_set_user(target.id)
-    user.respect += 15
-    await rq.update_user(user)
+    await rq.change_rep(target.id, 15)
     await message.reply("какой ты у нас послушный маленький клоунишка")

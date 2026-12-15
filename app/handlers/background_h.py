@@ -50,3 +50,12 @@ async def honk(message: Message) -> Any:
     
     await rq.change_rep(target.id, 15)
     await message.reply("какой ты у нас послушный маленький клоунишка")
+
+
+@background_r.message(F.sticker)
+async def check_sticker(message: Message) -> None:
+    if not message.sticker:
+        return
+
+    if message.sticker.file_unique_id == "AQADAZUAAhuIoEpy":
+        await message.reply_sticker("CAACAgIAAxkBAAIkh2shnJrm_iP-YNkSmX01sd3l56RaAALdtQACwnWgSkn_blbTMY8TPQQ")

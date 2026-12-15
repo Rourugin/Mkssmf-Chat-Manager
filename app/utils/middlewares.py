@@ -67,6 +67,9 @@ class CommentMiddleware(BaseMiddleware):
             user = data.get("user")
             if not user:
                 return await handler(event, data)
+            if user.bananas > 1000:
+                await event.answer("дохуя хочешь")
+                return await handler(event, data)
             match user.status:
                 case 0:
                     user.bananas += 150

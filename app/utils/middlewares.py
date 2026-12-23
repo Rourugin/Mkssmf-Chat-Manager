@@ -91,8 +91,8 @@ class CommentMiddleware(BaseMiddleware):
 
 class CreditMiddleware(BaseMiddleware):
     async def __call__(self, handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]], event: Message, data: Dict[str, Any]) -> Any:
-        tg_user = event.message.from_user
-        if not tg_user:
+        tg_user = event.from_user
+        if not tg_user or tg_user.is_bot:
             return await handler(event, data)
 
         if not await rq.is_creditor(tg_user.id):

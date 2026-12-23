@@ -55,7 +55,7 @@ async def take_credit(callback: CallbackQuery) -> Any:
     if not reply or not reply.from_user or not callback.from_user:
         return
     if reply.from_user.id == callback.from_user.id:
-        user = callback.from_user
+        tg_user = callback.from_user
 
         bank = await rq.get_or_change_bank(True)
         amount = 100000 if bank.debt > 100000 else bank.debt
@@ -63,11 +63,11 @@ async def take_credit(callback: CallbackQuery) -> Any:
             amount = int(reply.text.split()[1])
         debt_free_term = secrets.randbelow(15) + 1
         percent = secrets.randbelow(30) + 10
-        user = await rq.get_or_set_user(user.id)
+        user = await rq.get_or_set_user(tg_user.id)
         user.bananas += amount
         await rq.update_user(user)
         await rq.get_or_change_bank(False, (amount*(-1)))
-        await rq.get_or_create_credit(user.id, amount, percent, debt_free_term)
+        await rq.get_or_create_credit(tg_user.id, amount, percent, debt_free_term)
         await callback.message.edit_text("поздравляю с кредитным рабством:3")
     elif reply.from_user.id != callback.from_user.id:
         await callback.answer("сам себе кредит возьми, а не у других воруй")

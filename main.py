@@ -8,16 +8,18 @@ from aiogram.client.session.aiohttp import AiohttpSession
 
 import app.utils.middlewares as middlewares
 from app.database.models import async_main
+from app.utils.lichess import watch_chess_games
 from app.handlers.__init__ import setup_routers
 from app.utils.sync_posts import sync_all_channels
 from app.commands.commands_menu import set_commands
-from app.utils.lichess import watch_chess_games
+from app.database.requests import ensure_credit_bank
 
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO)
     os.makedirs("data", exist_ok=True)
     await async_main()
+    await ensure_credit_bank(100000000)
     #Подключение бота и диспетчера по токену из .env
     load_dotenv()
     bot = Bot(token=os.getenv('TOKEN'))
@@ -34,6 +36,7 @@ async def main() -> None:
     dp.update.middleware(middlewares.UserMiddleware())
     dp.message.outer_middleware(middlewares.StatusMiddleware())
     dp.message.outer_middleware(middlewares.CommentMiddleware())
+    dp.message.outer_middleware(middlewares.CreditMiddleware())
 
     #Подключение роутеров к диспетчеру и вывод базовых команд
     dp.include_routers(setup_routers())

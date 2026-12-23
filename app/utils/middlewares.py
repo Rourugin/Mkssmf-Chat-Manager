@@ -8,7 +8,6 @@ import app.database.requests as rq
 
 class UserMiddleware(BaseMiddleware):
     async def __call__(self, handler: Callable[[Update, Dict[str, Any]], Awaitable[Any]], event: Update, data: Dict[str, Any]) -> Any:
-
         tg_user = None
         if event.callback_query:
             tg_user = event.callback_query.from_user
@@ -87,4 +86,30 @@ class CommentMiddleware(BaseMiddleware):
                     user.bananas += 2000
             await rq.update_user(user)
 
+        return await handler(event, data)
+
+
+class CreditMiddleware(BaseMiddleware):
+    async def __call__(self, handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]], event: Message, data: Dict[str, Any]) -> Any:
+        tg_user = event.message.from_user
+        if not tg_user:
+            return await handler(event, data)
+
+        if not await rq.is_creditor(tg_user.id):
+            return await handler(event, data)
+
+        creditor = await rq.get_or_create_credit(tg_user.id)
+        user = await rq.get_or_set_user(tg_user.id)
+        if creditor.debt_free_term > 0:
+            creditor.debt_free_term -= 1
+        elif creditor.debt_free_term <= 0:
+            interest = max(1, (creditor.debt * creditor.percent)//100)
+            creditor.debt += interest
+            payment = min(creditor.debt, 69452)
+            creditor.debt -= payment
+            user.bananas -= payment
+            await rq.get_or_change_bank(False, payment)
+            creditor.debt_free_term -= 1
+        await rq.update_credits(creditor)
+        await rq.update_user(user)
         return await handler(event, data)

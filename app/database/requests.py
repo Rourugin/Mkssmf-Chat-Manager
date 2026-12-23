@@ -6,7 +6,7 @@ from collections import defaultdict
 from sqlalchemy import select, func, or_, and_
 
 from app.database.models import async_session
-from app.database.models import Post, User, ChessGame
+from app.database.models import Post, User, ChessGame, Creditor
 
 
 load_dotenv()
@@ -63,9 +63,9 @@ async def update_user(user: User) -> None:
             user.status = 2
         elif user.respect < 501:
             user.status = 3
-        elif user.status < 1001:
+        elif user.respect < 1001:
             user.status = 4
-        elif user.status >= 1001:
+        elif user.respect >= 1001:
             user.status = 5
     async with async_session() as session:
         await session.merge(user)
@@ -187,3 +187,72 @@ async def change_bananas(user_id: int, value: int) -> None:
     delta = _clamp(value, -10000, 10000)
     user.bananas += delta
     await update_user(user_id)
+
+
+async def get_or_create_credit(user_id: int, credit: int = 0, percent: int = 0, debt_free_term: int = 0) -> Creditor:
+    query = select(Creditor).where(Creditor.user_id == user_id).limit(1)
+    async with async_session() as session:
+        result = await session.execute(query)
+        creditor = result.scalar()
+        if creditor is not None:
+            return creditor
+        creditor_obj = Creditor(
+            user_id=user_id,
+            debt=credit,
+            percent=percent,
+            debt_free_term=debt_free_term
+        )
+        session.add(creditor_obj)
+        await session.commit()
+        await session.refresh(creditor_obj)
+        return creditor_obj
+
+
+async def is_creditor(user_id: int) -> bool:
+    query = select(Creditor).where(Creditor.user_id == user_id)
+    async with async_session() as session:
+        result = await session.execute(query)
+        creditor = result.scalar()
+        if creditor is not None:
+            return True
+        return False
+
+
+async def update_credits(creditor: Creditor) -> None:
+    async with async_session() as session:
+        if creditor.debt <= 0:
+            await session.execute(delete(Creditor).where(Creditor.id == creditor.id))
+        elif creditor.debt > 0:
+            await session.merge(creditor)
+        await session.commit()
+
+
+async def ensure_credit_bank(initial_debt: int = 100000000) -> None:
+    query = select(Creditor).where(Creditor.user_id == 0)
+    async with async_session() as session:
+        result = await session.execute(query)
+        bank = result.scalar()
+        if bank is not None:
+            return
+        bank_obj = Creditor(
+            user_id=0,
+            debt=initial_debt,
+            percent=0,
+            debt_free_term=0
+        )
+        session.add(bank_obj)
+        await session.commit()
+
+
+async def get_or_change_bank(get: bool, bananas: int = 0) -> Creditor | None:
+    query = select(Creditor).where(Creditor.user_id == 0)
+    async with async_session() as session:
+        result = await session.execute(query)
+        bank = result.scalar()
+        if get:
+            return bank
+        elif not get:
+            bank.debt += bananas
+            session.add(bank)
+            await session.commit()
+            return

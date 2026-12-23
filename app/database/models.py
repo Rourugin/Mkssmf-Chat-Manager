@@ -53,6 +53,16 @@ class ChessGame(Base):
     is_active: Mapped[bool] = mapped_column(default=True)
 
 
+class Creditor(Base):
+    __tablename__ = 'creditors'
+
+    id: Mapped[intpk]
+    user_id: Mapped[intun] = mapped_column(BigInteger)
+    debt: Mapped[int]
+    percent: Mapped[int]
+    debt_free_term: Mapped[int]
+
+
 async def async_main() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

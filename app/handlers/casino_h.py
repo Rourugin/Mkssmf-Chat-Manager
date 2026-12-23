@@ -82,7 +82,7 @@ async def default_dep(callback: CallbackQuery, user: md.User) -> Any:
         if not bet.isdigit():
             await callback.answer("введи число даун")
             return
-        if bet > user.bananas:
+        if int(bet) > user.bananas:
             await callback.answer("многовато хочешь")
             return
 
@@ -181,6 +181,8 @@ async def spin_casino(message: Message, bet: int, user: md.User) -> Any:
 
     payout, status_text = calculate_complex_payout(result, int(bet))
     user.bananas += payout
+    if payout < bet:
+        await rq.get_or_change_bank(False, ((bet-payout)*(-1)))
 
     await rq.update_user(user)
     final_balance = user.bananas

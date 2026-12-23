@@ -27,6 +27,10 @@ async def set_commands(bot: Bot) -> None:
         BotCommand(
             command="info",
             description="инфа о челике"
+        ),
+        BotCommand(
+            command="credit",
+            description="взять кредит"
         )
     ]
 

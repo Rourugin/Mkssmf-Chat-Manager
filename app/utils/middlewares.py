@@ -6,6 +6,10 @@ from aiogram.types import Message, Update, ReactionTypeEmoji
 import app.database.requests as rq
 
 
+SQLITE_MAX_INT = 9_223_372_036_854_775_807
+SQLITE_MIN_INT = -9_223_372_036_854_775_808
+
+
 class UserMiddleware(BaseMiddleware):
     async def __call__(self, handler: Callable[[Update, Dict[str, Any]], Awaitable[Any]], event: Update, data: Dict[str, Any]) -> Any:
         tg_user = None
@@ -67,7 +71,6 @@ class CommentMiddleware(BaseMiddleware):
             if not user:
                 return await handler(event, data)
             if user.bananas > 1000:
-                await event.answer("дохуя хочешь")
                 return await handler(event, data)
             match user.status:
                 case 0:
@@ -95,21 +98,27 @@ class CreditMiddleware(BaseMiddleware):
         if not tg_user or tg_user.is_bot:
             return await handler(event, data)
 
-        if not await rq.is_creditor(tg_user.id):
-            return await handler(event, data)
+        try:
+            if not await rq.is_creditor(tg_user.id):
+                return await handler(event, data)
 
-        creditor = await rq.get_or_create_credit(tg_user.id)
-        user = await rq.get_or_set_user(tg_user.id)
-        if creditor.debt_free_term > 0:
-            creditor.debt_free_term -= 1
-        elif creditor.debt_free_term <= 0:
-            interest = max(1, (creditor.debt * creditor.percent)//100)
-            creditor.debt += interest
-            payment = min(creditor.debt, 69452)
-            creditor.debt -= payment
-            user.bananas -= payment
-            await rq.get_or_change_bank(False, payment)
-            creditor.debt_free_term -= 1
-        await rq.update_credits(creditor)
-        await rq.update_user(user)
+            creditor = await rq.get_or_create_credit(tg_user.id)
+            user = await rq.get_or_set_user(tg_user.id)
+            if creditor.debt_free_term > 0:
+                creditor.debt_free_term -= 1
+            elif creditor.debt_free_term <= 0:
+                interest = max(1, (creditor.debt * creditor.percent)//100)
+                creditor.debt += interest
+                payment = min(creditor.debt, 69452)
+                creditor.debt -= payment
+                user.bananas -= payment
+                await rq.get_or_change_bank(False, payment)
+                creditor.debt_free_term -= 1
+            creditor.debt = max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, creditor.debt))
+            user.bananas = max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, user.bananas))
+            await rq.update_credits(creditor)
+            await rq.update_user(user)
+        except Exception:
+            pass
+
         return await handler(event, data)

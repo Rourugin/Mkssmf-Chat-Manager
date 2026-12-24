@@ -3,7 +3,7 @@ import asyncio
 from dotenv import load_dotenv
 from typing import Any, Optional
 from collections import defaultdict
-from sqlalchemy import select, func, or_, and_
+from sqlalchemy import select, func, or_, and_, delete
 
 from app.database.models import async_session
 from app.database.models import Post, User, ChessGame, Creditor
@@ -11,6 +11,9 @@ from app.database.models import Post, User, ChessGame, Creditor
 
 load_dotenv()
 _join_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+SQLITE_MAX_INT = 9_223_372_036_854_775_807
+SQLITE_MIN_INT = -9_223_372_036_854_775_808
 
 
 async def set_post(channel_id: int, post_id: int, media_group_id: Optional[str]) -> Any:
@@ -252,7 +255,7 @@ async def get_or_change_bank(get: bool, bananas: int = 0) -> Creditor | None:
         if get:
             return bank
         elif not get:
-            bank.debt += bananas
+            bank.debt = max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, bank.debt + bananas))
             session.add(bank)
             await session.commit()
             return

@@ -111,7 +111,7 @@ async def credit_pay_available(callback: CallbackQuery) -> Any:
         tg_user = callback.from_user
         user = await rq.get_or_set_user(tg_user.id)
         creditor = await rq.get_or_create_credit(tg_user.id)
-        if user.bananas > 0:
+        if user.bananas < 0:
             paid = min(user.bananas, creditor.debt)
             user.bananas -= paid
             creditor.debt -= paid
@@ -120,7 +120,7 @@ async def credit_pay_available(callback: CallbackQuery) -> Any:
             await rq.update_credits(creditor)
             await callback.message.edit_reply_markup(reply_markup=None)
             await callback.message.edit_text("кредит закрыт полностью!" if creditor.debt <= 0 else f"внёс {paid} бананчиков, остаток долга: {creditor.debt}")
-        elif user.bananas <= 0:
+        elif user.bananas >= 0:
             await callback.answer("у тя денег нет, нищиёб, даже 1 бананчика")
     elif reply.from_user.id != callback.from_user.id:
         await callback.answer("сам себе кредит возьми, а не у других воруй")

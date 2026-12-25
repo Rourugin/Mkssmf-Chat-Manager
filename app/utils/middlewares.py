@@ -4,10 +4,7 @@ from typing import Any, Callable, Dict, Awaitable
 from aiogram.types import Message, Update, ReactionTypeEmoji
 
 import app.database.requests as rq
-
-
-SQLITE_MAX_INT = 9_223_372_036_854_775_807
-SQLITE_MIN_INT = -9_223_372_036_854_775_808
+import app.utils.constants as consts
 
 
 class UserMiddleware(BaseMiddleware):
@@ -109,13 +106,13 @@ class CreditMiddleware(BaseMiddleware):
             elif creditor.debt_free_term <= 0:
                 interest = max(1, (creditor.debt * creditor.percent)//100)
                 creditor.debt += interest
-                payment = min(creditor.debt, 69452)
+                payment = min(creditor.debt, consts.AUTO_PAYMENT_CAP)
                 creditor.debt -= payment
                 user.bananas -= payment
                 await rq.get_or_change_bank(False, payment)
                 creditor.debt_free_term -= 1
-            creditor.debt = max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, creditor.debt))
-            user.bananas = max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, user.bananas))
+            creditor.debt = max(consts.SQLITE_MIN_INT, min(consts.SQLITE_MAX_INT, creditor.debt))
+            user.bananas = max(consts.SQLITE_MIN_INT, min(consts.SQLITE_MAX_INT, user.bananas))
             await rq.update_credits(creditor)
             await rq.update_user(user)
         except Exception:

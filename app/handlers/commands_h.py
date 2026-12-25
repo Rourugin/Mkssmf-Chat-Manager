@@ -13,16 +13,11 @@ import app.utils.lichess as lc
 import app.database.requests as rq
 import app.keyboards.chess_k as kb
 import app.utils.channel_info as ci
+import app.utils.constants as consts
 
 
 commands_r = Router()
 commands_r.message.filter(F.chat.type == 'supergroup')
-
-load_dotenv
-ADMIN_ID = int(os.getenv('ADMIN_ID'))
-COMMISSION_PERCENT = 10
-SQLITE_MAX_INT = 9_223_372_036_854_775_807
-SQLITE_MIN_INT = -9_223_372_036_854_775_808
 
 
 @commands_r.message(Command(commands=['random_post']))
@@ -176,10 +171,6 @@ async def cmd_info(message: Message) -> Any:
     await message.reply(text=text)
 
 
-def _clamp_int64(value: int) -> int:
-    return max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, value))
-
-
 @commands_r.message(Command(commands=['give']))
 async def cmd_give(message: Message) -> Any:
     reply = message.reply_to_message
@@ -203,8 +194,8 @@ async def cmd_give(message: Message) -> Any:
         await message.repy("нах иди")
         return
 
-    if recipient.user_id == ADMIN_ID and amount < 0:
-        giver.bananas = _clamp_int64(giver.bananas - abs(amount) * 2)
+    if recipient.user_id == consts.ADMIN_ID and amount < 0:
+        giver.bananas = consts.clamp_int64(giver.bananas - abs(amount) * 2)
         await rq.update_user(giver)
         return
 
@@ -213,11 +204,11 @@ async def cmd_give(message: Message) -> Any:
             await message.reply("у тя недостаточно денег, нищиёб")
             return
 
-        fee = max(1, (amount * COMMISSION_PERCENT) // 100) if amount > 1 else 0
+        fee = max(1, (amount * consts.COMMISSION_PERCENT) // 100) if amount > 1 else 0
         recieved = amount - fee
 
-        giver.bananas = _clamp_int64(giver.bananas - recieved)
-        recipient.bananas = _clamp_int64(recipient.bananas + recieved)
+        giver.bananas = consts.clamp_int64(giver.bananas - amount)
+        recipient.bananas = consts.clamp_int64(recipient.bananas + recieved)
         if fee > 0:
             await rq.get_or_change_bank(False, fee)
         
@@ -231,10 +222,15 @@ async def cmd_give(message: Message) -> Any:
         return
 
     abs_amount = abs(amount)
-    fee = max(1, (abs_amount * COMMISSION_PERCENT) // 100) if abs_amount > 1 else 0
+    fee = max(1, (abs_amount * consts.COMMISSION_PERCENT) // 100) if abs_amount > 1 else 0
+    total_recipient_delta = abs_amount + fee
 
-    giver.bananas = _clamp_int64(giver.bananas + abs_amount)
-    recipient.bananas = _clamp_int64(recipient.bananas - (abs_amount + fee))
+    if recipient.bananas - total_recipient_delta <= consts.SQLITE_MIN_INT:
+        await message.reply("он и так в лимит упирается, куда ешё меньше-то")
+        return
+
+    giver.bananas = consts.clamp_int64(giver.bananas + abs_amount)
+    recipient.bananas = consts.clamp_int64(recipient.bananas - total_recipient_delta)
     if fee > 0:
         await rq.get_or_change_bank(False, fee)
         

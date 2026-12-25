@@ -5,15 +5,13 @@ from typing import Any, Optional
 from collections import defaultdict
 from sqlalchemy import select, func, or_, and_, delete
 
+import app.utils.constants as consts
 from app.database.models import async_session
 from app.database.models import Post, User, ChessGame, Creditor
 
 
 load_dotenv()
 _join_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-
-SQLITE_MAX_INT = 9_223_372_036_854_775_807
-SQLITE_MIN_INT = -9_223_372_036_854_775_808
 
 
 async def set_post(channel_id: int, post_id: int, media_group_id: Optional[str]) -> Any:
@@ -43,7 +41,7 @@ async def get_or_set_user(user_id: int) -> User:
         user = result.scalar()
         if user is not None:
             return user
-        user_status = 100 if user_id == int(os.getenv('ADMIN_ID', 0)) else 1
+        user_status = 100 if user_id == consts.ADMIN_ID else 1
         user_obj = User(
             user_id=user_id,
             status=user_status,
@@ -70,6 +68,8 @@ async def update_user(user: User) -> None:
             user.status = 4
         elif user.respect >= 1001:
             user.status = 5
+    user.recpect = consts.clamp_int64(user.respect)
+    user.bananas = consts.clamp_int64(user.bananas)
     async with async_session() as session:
         await session.merge(user)
         await session.commit()
@@ -188,8 +188,8 @@ async def change_rep(user_id: int, value: int) -> None:
 async def change_bananas(user_id: int, value: int) -> None:
     user = await get_or_set_user(user_id)
     delta = _clamp(value, -10000, 10000)
-    user.bananas += delta
-    await update_user(user_id)
+    user.bananas = consts.clamp_int64(user.bananas + delta)
+    await update_user(user)
 
 
 async def get_or_create_credit(user_id: int, credit: int = 0, percent: int = 0, debt_free_term: int = 0) -> Creditor:
@@ -226,11 +226,12 @@ async def update_credits(creditor: Creditor) -> None:
         if creditor.debt <= 0:
             await session.execute(delete(Creditor).where(Creditor.id == creditor.id))
         elif creditor.debt > 0:
+            creditor.debt = consts.clamp_int64(creditor.debt)
             await session.merge(creditor)
         await session.commit()
 
 
-async def ensure_credit_bank(initial_debt: int = 100000000) -> None:
+async def ensure_credit_bank(initial_debt: int = consts.BANK_INITIAL_DEBT) -> None:
     query = select(Creditor).where(Creditor.user_id == 0)
     async with async_session() as session:
         result = await session.execute(query)
@@ -238,7 +239,7 @@ async def ensure_credit_bank(initial_debt: int = 100000000) -> None:
         if bank is not None:
             return
         bank_obj = Creditor(
-            user_id=0,
+            user_id=consts.BANK_USER_ID,
             debt=initial_debt,
             percent=0,
             debt_free_term=0
@@ -255,7 +256,7 @@ async def get_or_change_bank(get: bool, bananas: int = 0) -> Creditor | None:
         if get:
             return bank
         elif not get:
-            bank.debt = max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, bank.debt + bananas))
+            bank.debt = consts.clamp_int64(bank.debt + bananas)
             session.add(bank)
             await session.commit()
             return

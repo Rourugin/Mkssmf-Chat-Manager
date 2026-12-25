@@ -225,6 +225,11 @@ async def cmd_give(message: Message) -> Any:
         await rq.update_user(recipient)
         return
 
+    min_allowed = giver.bananas  # например, -500
+    if amount < min_allowed:
+        await message.reply(f"ты молодец ваня, но твой минимум - {min_allowed}")
+        return
+
     abs_amount = abs(amount)
     fee = max(1, (abs_amount * COMMISSION_PERCENT) // 100) if abs_amount > 1 else 0
 

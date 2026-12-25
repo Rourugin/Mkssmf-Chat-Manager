@@ -1,6 +1,9 @@
+import os
+import re
 import logging
 from typing import Any
 from aiogram import Router, F
+from dotenv import load_dotenv
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
@@ -14,6 +17,12 @@ import app.utils.channel_info as ci
 
 commands_r = Router()
 commands_r.message.filter(F.chat.type == 'supergroup')
+
+load_dotenv
+ADMIN_ID = int(os.getenv('ADMIN_ID'))
+COMMISSION_PERCENT = 10
+SQLITE_MAX_INT = 9_223_372_036_854_775_807
+SQLITE_MIN_INT = -9_223_372_036_854_775_808
 
 
 @commands_r.message(Command(commands=['random_post']))
@@ -165,3 +174,64 @@ async def cmd_info(message: Message) -> Any:
             status = "сам макс меф"
     text = f"{name}\n\nid: {user.id}\nстатус: {status}\nреспект: {user.respect}\nбананчики: {user.bananas}"
     await message.reply(text=text)
+
+
+def _clamp_int64(value: int) -> int:
+    return max(SQLITE_MIN_INT, min(SQLITE_MAX_INT, value))
+
+
+@commands_r.message(Command(commands=['give']))
+async def cmd_give(message: Message) -> Any:
+    reply = message.reply_to_message
+    if not reply or not reply.from_user or reply.from_user.is_bot:
+        return
+
+    if message.from_user.id == reply.from_user.id:
+        await message.reply("самому себе нельзя, шиз")
+        return
+
+    parts = (message.text or "").split()
+    if len(parts) < 2 or not re.fullmatch(r"-?\d+", parts[1]):
+        await message.reply("бестолочь, команда вводится в формате /give [сумма в целых числах]")
+        return
+
+    giver = await rq.get_or_set_user(message.from_user.id)
+    recipient = await rq.get_or_set_user(reply.from_user.id)
+    amount = int(parts[1])
+
+    if amount == 0:
+        await message.repy("нах иди")
+        return
+
+    if recipient.user_id == ADMIN_ID and amount < 0:
+        giver.bananas = _clamp_int64(giver.bananas - abs(amount) * 2)
+        await rq.update_user(giver)
+        return
+
+    if amount > 0:
+        if giver.bananas < amount:
+            await message.reply("у тя недостаточно денег, нищиёб")
+            return
+
+        fee = max(1, (amount * COMMISSION_PERCENT) // 100) if amount > 1 else 0
+        recieved = amount - fee
+
+        giver.bananas = _clamp_int64(giver.bananas - recieved)
+        recipient.bananas = _clamp_int64(recipient.bananas + recieved)
+        if fee > 0:
+            await rq.get_or_change_bank(False, fee)
+        
+        await rq.update_user(giver)
+        await rq.update_user(recipient)
+        return
+
+    abs_amount = abs(amount)
+    fee = max(1, (abs_amount * COMMISSION_PERCENT) // 100) if abs_amount > 1 else 0
+
+    giver.bananas = _clamp_int64(giver.bananas + abs_amount)
+    recipient.bananas = _clamp_int64(recipient.bananas - (abs_amount + fee))
+    if fee > 0:
+        await rq.get_or_change_bank(False, fee)
+        
+    await rq.update_user(giver)
+    await rq.update_user(recipient)

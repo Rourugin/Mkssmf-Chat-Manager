@@ -14,6 +14,7 @@ import app.database.requests as rq
 import app.keyboards.chess_k as kb
 import app.utils.channel_info as ci
 import app.utils.constants as consts
+import app.utils.blocked_letters as bl
 
 
 commands_r = Router()
@@ -236,3 +237,19 @@ async def cmd_give(message: Message) -> Any:
         
     await rq.update_user(giver)
     await rq.update_user(recipient)
+
+
+@commands_r.message(Command(commands=['delete']))
+async def cmd_delete(message: Message) -> Any:
+    if not message.from_user or message.from_user.is_bot:
+        return
+
+    if message.from_user.id != consts.ADMIN_ID:
+        await message.reply("команда для админа чел")
+        return
+    
+    reply = message.reply_to_message
+    if not reply:
+        return
+    
+    await bl.delete_message(reply)

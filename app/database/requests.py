@@ -44,9 +44,11 @@ async def get_or_set_user(user_id: int) -> User:
         user_status = 100 if user_id == consts.ADMIN_ID else 1
         user_obj = User(
             user_id=user_id,
+            chat_member=False,
             status=user_status,
             respect=50,
-            bananas=100
+            bananas=100,
+            available_letters=consts.DEFAULT_AVAILABLE_LETTERS
         )
         session.add(user_obj)
         await session.commit()
@@ -68,7 +70,7 @@ async def update_user(user: User) -> None:
             user.status = 4
         elif user.respect >= 1001:
             user.status = 5
-    user.recpect = consts.clamp_int64(user.respect)
+    user.respect = consts.clamp_int64(user.respect)
     user.bananas = consts.clamp_int64(user.bananas)
     async with async_session() as session:
         await session.merge(user)

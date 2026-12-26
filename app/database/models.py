@@ -23,9 +23,11 @@ class User(Base):
 
     id: Mapped[intpk]
     user_id: Mapped[intun]
+    chat_member: Mapped[bool]
     status: Mapped[int]
     respect: Mapped[int]
     bananas: Mapped[int]
+    available_letters: Mapped[str]
 
 class Post(Base):
     __tablename__ = 'posts'

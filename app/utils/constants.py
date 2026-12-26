@@ -15,7 +15,7 @@ BANK_INITIAL_DEBT: int = 100_000_000
 AUTO_PAYMENT_CAP: int = 69_452
 
 _CYRILYC = (
-    "".join(chr(c) for c in range(ord('а', ord('я') + 1))) + 'ё' +
+    "".join(chr(c) for c in range(ord('а'), ord('я') + 1)) + 'ё' +
     "".join(chr(c) for c in range(ord('А'), ord('Я') + 1)) + 'Ё'
 )
 DEFAULT_AVAILABLE_LETTERS: str = "".join(

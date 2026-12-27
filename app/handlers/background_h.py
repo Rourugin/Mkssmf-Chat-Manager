@@ -26,6 +26,9 @@ async def new_post(message: Message) -> Any:
 
 @background_r.message(F.text.lower().contains("-") | F.text.lower().contains("+"))
 async def respect(message: Message) -> Any:
+    if not message.reply_to_message or not message.reply_to_message.from_user:
+        return
+
     target = message.reply_to_message.from_user
     if not target or target.is_bot:
         return

@@ -1,5 +1,5 @@
 import secrets
-from aiogram import BaseMiddleware
+from aiogram import BaseMiddleware, Dispatcher
 from typing import Any, Callable, Dict, Awaitable
 from aiogram.types import Message, Update, ReactionTypeEmoji
 
@@ -31,7 +31,7 @@ class StatusMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         if user.status == 0:
-            rand_event = secrets.randbelow(10)
+            rand_event = secrets.randbelow(16)
             match rand_event:
                 case 0:
                     await event.react([ReactionTypeEmoji(emoji="🤡")], is_big=True)
@@ -53,6 +53,40 @@ class StatusMiddleware(BaseMiddleware):
                     await event.reply_animation("CgACAgQAAxkBAAIkdmsYYbXRYRsGIhGFdCUIu9XKhLr1AAJFCAACMv6dUQpAIwuGw_CePQQ")
                 case 9:
                     await event.reply("ну, давай, сделай *хонк-хонк*")
+                case 10:
+                    await event.reply_animation("CgACAgQAAxkBAAIkjGsxUCfsp5gRDk0XdntV4BVYZJMiAAK4CgACceHEUA9NOBq19iGpPQQ")
+                case 11:
+                    await event.reply_animation("CgACAgQAAxkBAAIkjmsxUDAHX-eee4XSWW-kBxVucukeAAKPCgACLu6lUPFVP9iAokJ5PQQ")
+                case 12:
+                    await event.reply_animation("CgACAgIAAxkBAAIkkGsxUD4DjrGKfTQbYzhLpCYAAT0ZzAACYogAAnfvcUpNszW3YyOUfT0E")
+                case 13:
+                    await event.reply_animation("CgACAgIAAxkBAAIkkmsxUEDD_kgH7DM2Bm8m-smcu9ONAAKveQACZYxZSozqmKlmoRaKPQQ")
+                case 14:
+                    await event.reply_animation("CgACAgQAAxkBAAIklGsxUE1S8IYKKetlhb0mPNMaG6qMAAI2BwAC9wZlUmh_KCGd7EPoPQQ")
+                case 15:
+                    await event.reply("ебать ты воняешь боже чел блять")
+
+        return await handler(event, data)
+
+
+class PenaltyMiddleware(BaseMiddleware):
+    async def __call__(self, handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]], event: Message, data: Dict[str, Any]) -> Any:
+        if event.is_automatic_forward or not event.from_user or event.from_user.is_bot:
+            return await handler(event, data)
+
+        user = data.get("user")
+        if not user or user.status == 100 or not user.chat_member:
+            return await handler(event, data)
+
+        bananas_cnt = bl.calc_bananas_penalty_count(user.bananas)
+        respect_cnt = bl.calc_respect_penalty_count(user.respect)
+        penalty_cnt = max(bananas_cnt, respect_cnt)
+
+        if penalty_cnt > 0 and user.available_letters:
+            if secrets.randbelow(5) == 0:
+                removed = await bl.revoked_letters_for_debt(user, min(penalty_cnt, 3))
+                if removed:
+                    await rq.update_user(user)
 
         return await handler(event, data)
 
@@ -133,7 +167,8 @@ class CreditMiddleware(BaseMiddleware):
                 payment = min(creditor.debt, consts.AUTO_PAYMENT_CAP)
                 creditor.debt -= payment
                 user.bananas -= payment
-                removed = await bl.revoked_letters_for_debt(user, debt=creditor.debt)
+                debt_count = bl.calc_debt_letters_count(creditor.debt)
+                removed = await bl.revoked_letters_for_debt(user, debt_count)
                 await rq.get_or_change_bank(False, payment)
                 creditor.debt_free_term -= 1
             creditor.debt = max(consts.SQLITE_MIN_INT, min(consts.SQLITE_MAX_INT, creditor.debt))
@@ -144,3 +179,13 @@ class CreditMiddleware(BaseMiddleware):
             pass
 
         return await handler(event, data)
+
+
+def create_all_middlewares(dp: Dispatcher) -> None:
+    dp.update.middleware(UserMiddleware())
+    dp.message.outer_middleware(PenaltyMiddleware())
+    dp.message.outer_middleware(LetterFilterMiddleware())
+    dp.message.outer_middleware(StatusMiddleware())
+    dp.message.outer_middleware(CommentMiddleware())
+    dp.message.outer_middleware(CreditMiddleware())
+    return None

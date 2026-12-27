@@ -34,10 +34,7 @@ async def main() -> None:
     sync_task.add_done_callback(lambda t: logging.error("Ошибка в sync_task:", exc_info=t.exception()) if not t.cancelled() and t.exception() else None)
     chess_task = asyncio.create_task(watch_chess_games(bot=bot, interval=15))
     chess_task.add_done_callback(lambda t: logging.error("Ошибка в chess_task:", exc_info=t.exception()) if not t.cancelled() and t.exception() else None)
-    dp.update.middleware(middlewares.UserMiddleware())
-    dp.message.outer_middleware(middlewares.StatusMiddleware())
-    dp.message.outer_middleware(middlewares.CommentMiddleware())
-    dp.message.outer_middleware(middlewares.CreditMiddleware())
+    middlewares.create_all_middlewares(dp)
 
     #Подключение роутеров к диспетчеру и вывод базовых команд
     dp.include_routers(setup_routers())

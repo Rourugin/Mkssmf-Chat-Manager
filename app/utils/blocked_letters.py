@@ -27,31 +27,49 @@ async def filter_text(message: Message) -> str | None:
     return f"{mention} хотел сказать: {safe_text}"
 
 
-def calc_saction_letters_count(debt: int, bananas: int) -> int:
-    effective_debt = max(0, debt) + max(0, -bananas)
-    if effective_debt >= 10000000:
-        return 50
-    elif effective_debt >= 1000000:
-        return 25
-    elif effective_debt >= 100000:
-        return 10
-    elif effective_debt > 0:
-        return 5
+def _tier_count(value: int, thresholds:tuple[tuple[int, int], ...]) -> int:
+    for limit, count in thresholds:
+        if value >= limit:
+            return count
+
     return 0
 
 
-async def revoked_letters_for_debt(user: rq.User, debt: int = 0, count: int | None = None) -> list[str]:
-    target_count = (calc_saction_letters_count(debt, user.bananas) if count is None else max(0, count))
-    if target_count == 0 or not user.available_letters:
+def calc_debt_letters_count(debt: int) -> int:
+    return _tier_count(
+        max(0, debt),
+        ((10000000, 50), (1000000, 25), (100000, 10), (1, 5)),
+    )
+
+
+def calc_bananas_penalty_count(bananas: int) -> int:
+    deficit = max(0, -bananas)
+    return _tier_count(
+        deficit,
+        ((1000000, 20), (50000, 10), (1000, 4), (1, 1)),
+    )
+
+
+def calc_respect_penalty_count(respect: int) -> int:
+    deficit = max(0, -respect)
+    return _tier_count(
+        deficit,
+        ((500, 15), (100, 8), (20, 3), (1, 1)),
+    )
+
+
+async def revoked_letters_for_debt(user: rq.User, count: int) -> list[str]:
+    if count <= 0 or not user.available_letters:
         return []
 
     pool = list(user.available_letters)
     removed: list[str] = []
-    for _ in range(min(target_count, len(pool))):
+    for _ in range(min(count, len(pool))):
         idx = secrets.randbelow(len(pool))
         removed.append(pool.pop(idx))
 
     removed_set = set(removed)
-    user.available_letters = "".join(ch for ch in user.available_letters if ch not in removed_set)
-    await rq.update_user(user)
+    user.available_letters = "".join(
+        ch for ch in user.available_letters if ch not in removed_set
+    )
     return removed

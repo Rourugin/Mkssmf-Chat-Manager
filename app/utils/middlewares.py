@@ -5,6 +5,7 @@ from aiogram.types import Message, Update, ReactionTypeEmoji
 
 import app.database.requests as rq
 import app.utils.constants as consts
+import app.utils.blocked_letters as bl
 
 
 class UserMiddleware(BaseMiddleware):
@@ -53,6 +54,29 @@ class StatusMiddleware(BaseMiddleware):
                 case 9:
                     await event.reply("ну, давай, сделай *хонк-хонк*")
 
+        return await handler(event, data)
+
+
+class LetterFilterMiddleware(BaseMiddleware):
+    async def __call__(self, handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]], event: Message, data: Dict[str, Any]) -> Any:
+        if event.is_automatic_forward or not event.from_user or event.from_user.is_bot:
+            return await handler(event, data)
+
+        if not event.text:
+            return await handler(event, data)
+
+        user = data.get("user") or await rq.get_or_set_user(event.from_user.id)
+        if not user.chat_member:
+            return await handler(event, data)
+        
+        allowed = set(user.available_letters)
+        if any(c not in allowed for c in event.text):
+            text = await bl.filter_text(event)
+            await bl.delete_message(event)
+            if text:
+                await event.answer(text, parse_mode="HTML")
+            return
+        
         return await handler(event, data)
 
 
@@ -109,6 +133,7 @@ class CreditMiddleware(BaseMiddleware):
                 payment = min(creditor.debt, consts.AUTO_PAYMENT_CAP)
                 creditor.debt -= payment
                 user.bananas -= payment
+                removed = await bl.revoked_letters_for_debt(user, debt=creditor.debt)
                 await rq.get_or_change_bank(False, payment)
                 creditor.debt_free_term -= 1
             creditor.debt = max(consts.SQLITE_MIN_INT, min(consts.SQLITE_MAX_INT, creditor.debt))

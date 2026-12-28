@@ -56,6 +56,13 @@ async def get_or_set_user(user_id: int) -> User:
         return user_obj
 
 
+async def get_all_users() -> list[User]:
+    query = select(User)
+    async with async_session() as session:
+        result = await session.execute(query)
+        return list(result.scalars().all())
+
+
 async def update_user(user: User) -> None:
     if user.status != 100:
         if user.respect < 0 or user.bananas < -10:

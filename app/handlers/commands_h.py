@@ -1,6 +1,7 @@
 import os
 import re
 import logging
+import asyncio
 from typing import Any
 from aiogram import Router, F
 from dotenv import load_dotenv
@@ -10,6 +11,7 @@ from aiogram.exceptions import TelegramBadRequest
 
 
 import app.utils.lichess as lc
+import app.utils.membership as mb
 import app.database.requests as rq
 import app.keyboards.chess_k as kb
 import app.utils.channel_info as ci
@@ -253,3 +255,22 @@ async def cmd_delete(message: Message) -> Any:
         return
     
     await bl.delete_message(reply)
+
+
+@commands_r.message(Command(commands=['sync_members']))
+async def cmd_sync_members(message: Message) -> Any:
+    if not message.from_user or message.from_user.is_bot:
+        return
+    
+    if message.from_user.id != consts.ADMIN_ID:
+        await message.reply("команда для админа чел")
+        return
+
+    users = await rq.get_all_users()
+    synced = 0
+    for user in users:
+        await mb.check_and_sync_chat_member(bot, message.chat.id, user.user_id)
+        synced += 1
+        await asyncio.sleep(0.05)
+
+    await message.answer(f"sdkalhgal {synced}")

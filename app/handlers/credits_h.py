@@ -41,7 +41,7 @@ async def cmd_credit(message: Message) -> Any:
         if int(parts[1]) < 1:
             await message.reply("ну на какое отрицательное число ты будешь кредит брать чел...")
             return
-        elif int(parts[1]) > 100000000 or int(parts[1]) > bank.debt:
+        elif int(parts[1]) > bank.debt:
             await message.reply("блять, я на рандом нули вписал, как ты их превысил? аппетиты уменьши")
             return
         text += f"\n\nпредложено взять кредит на сумму {parts[1]} бананчиков"

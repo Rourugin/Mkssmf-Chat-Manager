@@ -269,7 +269,7 @@ async def cmd_sync_members(message: Message) -> Any:
     users = await rq.get_all_users()
     synced = 0
     for user in users:
-        await mb.check_and_sync_chat_member(bot, message.chat.id, user.user_id)
+        await mb.check_and_sync_chat_member(message.bot, message.chat.id, user.user_id)
         synced += 1
         await asyncio.sleep(0.05)
 

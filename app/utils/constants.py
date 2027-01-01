@@ -1,6 +1,7 @@
 import os
 import string
 from dotenv import load_dotenv
+from dataclasses import dataclass
 
 
 load_dotenv()
@@ -23,6 +24,18 @@ DEFAULT_AVAILABLE_LETTERS: str = "".join(
         string.ascii_letters + string.digits + _CYRILYC + string.punctuation + ' '
     )
 )
+PROTECTED_CHARS = {'~'}
+
+SHOP_LETTER_BASE_PRICE: int = 300
+SHOP_LETTER_STEP: int = 25
+SHOP_LETTER_MAX_PRICE: int = 100000
+
+
+@dataclass
+class ExitCode:
+    success: bool
+    code: str
+    reason:str
 
 
 def clamp_int64(value: int) -> int:

@@ -194,7 +194,7 @@ async def cmd_give(message: Message) -> Any:
     amount = int(parts[1])
 
     if amount == 0:
-        await message.repy("нах иди")
+        await message.reply("нах иди")
         return
 
     if recipient.user_id == consts.ADMIN_ID and amount < 0:

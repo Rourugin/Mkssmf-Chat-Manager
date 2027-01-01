@@ -38,7 +38,7 @@ def _tier_count(value: int, thresholds:tuple[tuple[int, int], ...]) -> int:
 def calc_debt_letters_count(debt: int) -> int:
     return _tier_count(
         max(0, debt),
-        ((10000000, 50), (1000000, 25), (100000, 10), (1, 5)),
+        ((10000000, 20), (1000000, 10), (100000, 5), (1, 2)),
     )
 
 
@@ -46,7 +46,7 @@ def calc_bananas_penalty_count(bananas: int) -> int:
     deficit = max(0, -bananas)
     return _tier_count(
         deficit,
-        ((1000000, 20), (50000, 10), (1000, 4), (1, 1)),
+        ((1000000, 8), (50000, 4), (1000, 2), (1, 1)),
     )
 
 
@@ -54,7 +54,7 @@ def calc_respect_penalty_count(respect: int) -> int:
     deficit = max(0, -respect)
     return _tier_count(
         deficit,
-        ((500, 15), (100, 8), (20, 3), (1, 1)),
+        ((500, 10), (100, 5), (20, 3), (1, 1)),
     )
 
 
@@ -62,7 +62,9 @@ async def revoked_letters_for_debt(user: rq.User, count: int) -> list[str]:
     if count <= 0 or not user.available_letters:
         return []
 
-    pool = list(user.available_letters)
+    pool = [ch for ch in user.available_letters if ch not in consts.PROTECTED_CHARS]
+    if not pool:
+        return []
     removed: list[str] = []
     for _ in range(min(count, len(pool))):
         idx = secrets.randbelow(len(pool))

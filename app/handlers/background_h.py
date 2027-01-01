@@ -62,3 +62,8 @@ async def check_sticker(message: Message) -> None:
 
     if message.sticker.file_unique_id == "AQADAZUAAhuIoEpy":
         await message.reply_sticker("CAACAgIAAxkBAAIkh2shnJrm_iP-YNkSmX01sd3l56RaAALdtQACwnWgSkn_blbTMY8TPQQ")
+
+
+@background_r.message(F.text == '~')
+async def cmd_open_mini_app(message: Message) -> None:
+    await message.reply("здесь будет миниапп")

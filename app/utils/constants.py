@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 load_dotenv()
 ADMIN_ID: int = int(os.getenv('ADMIN_ID'))
+BOT_TOKEN: str = os.getenv('BOT_TOKEN')
 COMMISSION_PERCENT: int = 10
 
 SQLITE_MAX_INT: int = 9_223_372_036_854_775_807

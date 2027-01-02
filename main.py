@@ -24,7 +24,7 @@ async def main() -> None:
     await ensure_credit_bank(100000000)
     #Подключение бота и диспетчера по токену из .env
     load_dotenv()
-    bot = Bot(token=os.getenv('TOKEN'))
+    bot = Bot(token=consts.BOT_TOKEN)
     dp = Dispatcher()
     channel_ids_str = os.getenv('CHANNEL_IDS', '')
     channel_ids = [int(x.strip()) for x in channel_ids_str.split(',') if x.strip()]
